@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Restaurant AI — Command Center</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#000;display:flex;justify-content:center;align-items:flex-start;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;}
+.screen{width:390px;min-height:860px;background:#0a0a0a;border-radius:44px;margin:24px auto;overflow:hidden;border:1.5px solid #222;position:relative;}
+.statusbar{display:flex;justify-content:space-between;align-items:center;padding:14px 28px 0;color:#fff;font-size:12px;font-weight:600;}
+.scroll{padding:12px 16px 110px;overflow-y:auto;}
+.greeting{color:#555;font-size:12px;font-weight:500;letter-spacing:.02em;margin-bottom:2px;}
+.headline{color:#fff;font-size:22px;font-weight:600;margin-bottom:16px;letter-spacing:-.02em;}
+.ai-card{background:#141414;border:1px solid #ff3b30;border-radius:20px;padding:14px 16px;margin-bottom:20px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:transform .15s,background .15s;}
+.ai-card:active{transform:scale(.98);background:#1a1010;}
+.ai-orb{width:40px;height:40px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;}
+.ai-orb svg{width:18px;height:18px;}
+.orb-ring{position:absolute;inset:-4px;border-radius:50%;border:2px solid #ff3b30;animation:ring 1.6s ease-out infinite;opacity:0;}
+@keyframes ring{0%{transform:scale(.9);opacity:.7}100%{transform:scale(1.3);opacity:0}}
+.ai-body{flex:1;min-width:0;}
+.ai-label{color:#ff3b30;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px;}
+.ai-msg{color:#fff;font-size:13px;line-height:1.45;}
+.urgent-dot{width:8px;height:8px;border-radius:50%;background:#ff3b30;flex-shrink:0;animation:blink 1.2s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.sec-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.sec-title{color:#fff;font-size:13px;font-weight:600;letter-spacing:.01em;}
+.sec-sub{color:#444;font-size:11px;font-weight:500;}
+.tbl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px;}
+.tbl{background:#141414;border:1px solid #222;border-radius:14px;padding:11px 10px;cursor:pointer;transition:transform .12s,border-color .12s;}
+.tbl:active{transform:scale(.95);}
+.tbl.urgent{border-color:#ff3b30;}
+.tbl-num{color:#fff;font-size:12px;font-weight:600;margin-bottom:5px;}
+.tbl-dot-row{display:flex;align-items:center;gap:5px;}
+.status-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.tbl-status{font-size:11px;font-weight:500;}
+.red{color:#ff3b30;}.sd-red{background:#ff3b30;}
+.grn{color:#34c759;}.sd-grn{background:#34c759;}
+.gry{color:#444;}.sd-gry{background:#333;}
+.tbl-time{color:#333;font-size:10px;margin-top:3px;font-weight:500;}
+.task-row{display:flex;gap:8px;margin-bottom:20px;overflow-x:auto;padding-bottom:2px;}
+.task-card{background:#141414;border:1px solid #222;border-radius:14px;padding:12px 12px 10px;min-width:100px;flex-shrink:0;cursor:pointer;transition:transform .12s;}
+.task-card:active{transform:scale(.95);}
+.task-card.urgent{border-color:#ff9f0a;}
+.t-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;margin-bottom:8px;}
+.t-name{color:#fff;font-size:11px;font-weight:600;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.t-task{color:#444;font-size:10px;line-height:1.3;}
+.t-badge{display:inline-block;margin-top:6px;font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px;}
+.badge-warn{background:#1f1500;color:#ff9f0a;}
+.badge-ok{background:#0a180a;color:#34c759;}
+.inbox-stack{display:flex;flex-direction:column;gap:7px;}
+.inbox-card{background:#141414;border:1px solid #222;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:11px;cursor:pointer;transition:transform .12s,background .12s;}
+.inbox-card:active{transform:scale(.98);background:#1a1a1a;}
+.inbox-card.urgent{border-color:#ff3b30;}
+.i-icon{width:34px;height:34px;border-radius:10px;background:#1e1e1e;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.i-icon svg{width:16px;height:16px;}
+.i-body{flex:1;min-width:0;}
+.i-from{color:#fff;font-size:12px;font-weight:600;margin-bottom:2px;}
+.i-sub{color:#444;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.i-time{color:#333;font-size:10px;flex-shrink:0;}
+.unread-dot{width:7px;height:7px;border-radius:50%;background:#ff3b30;flex-shrink:0;}
+.bottombar{position:absolute;bottom:0;left:0;right:0;background:#0a0a0a;border-top:.5px solid #1a1a1a;padding:10px 20px 32px;display:flex;justify-content:space-around;align-items:flex-end;}
+.nav{display:flex;flex-direction:column;align-items:center;gap:4px;color:#333;font-size:9px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;transition:color .15s;}
+.nav.active{color:#fff;}
+.nav svg{width:20px;height:20px;}
+.mic-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:-18px;}
+.mic-btn{width:60px;height:60px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s,background .15s;border:3px solid #0a0a0a;}
+.mic-btn:active{transform:scale(.93);}
+.mic-btn.listening{background:#ff3b30;}
+.mic-btn svg{width:24px;height:24px;transition:all .2s;}
+.mic-lbl{color:#333;font-size:9px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;}
+.voice-overlay{position:absolute;inset:0;background:#0a0a0a;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;padding:32px;}
+.voice-overlay.active{opacity:1;pointer-events:all;}
+.voice-orb-big{width:120px;height:120px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:32px;position:relative;}
+.wave-ring{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.15);}
+.wave-ring.r1{inset:-14px;animation:wave 1.8s ease-out infinite;}
+.wave-ring.r2{inset:-28px;animation:wave 1.8s ease-out .4s infinite;}
+.wave-ring.r3{inset:-44px;animation:wave 1.8s ease-out .8s infinite;}
+@keyframes wave{0%{opacity:.5;transform:scale(.95)}100%{opacity:0;transform:scale(1.05)}}
+.voice-orb-big svg{width:48px;height:48px;}
+.voice-transcript{color:#fff;font-size:18px;font-weight:500;text-align:center;letter-spacing:-.01em;margin-bottom:8px;min-height:28px;}
+.voice-hint{color:#444;font-size:13px;text-align:center;margin-bottom:40px;}
+.voice-suggestions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:40px;}
+.vs-pill{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:20px;padding:8px 14px;color:#888;font-size:12px;cursor:pointer;transition:background .15s,color .15s;}
+.vs-pill:active{background:#2a2a2a;color:#fff;}
+.voice-cancel{color:#444;font-size:13px;font-weight:500;cursor:pointer;padding:12px 24px;border:1px solid #222;border-radius:20px;}
+.bars{display:flex;align-items:center;gap:3px;height:24px;}
+.bar{width:3px;border-radius:2px;background:#000;}
+.bar.b1{animation:barh 1s ease-in-out infinite;}
+.bar.b2{animation:barh 1s ease-in-out .15s infinite;}
+.bar.b3{animation:barh 1s ease-in-out .3s infinite;}
+.bar.b4{animation:barh 1s ease-in-out .45s infinite;}
+.bar.b5{animation:barh 1s ease-in-out .6s infinite;}
+@keyframes barh{0%,100%{height:4px}50%{height:20px}}
+</style>
+</head>
+<body>
+<div class="screen" id="screen">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span style="display:flex;gap:5px;align-items:center;">
+      <svg width="17" height="12" viewBox="0 0 17 12" fill="white"><rect x="0" y="4" width="3" height="8" rx="1"/><rect x="4.5" y="2.5" width="3" height="9.5" rx="1"/><rect x="9" y="0" width="3" height="12" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1" opacity="0.25"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><rect x="0.75" y="2.75" width="13.5" height="8.5" rx="1.75" stroke="white" stroke-width="1.5"/><rect x="14.25" y="4.5" width="1.5" height="3" rx=".75" fill="white" opacity=".5"/><rect x="2.25" y="4.25" width="9" height="5" rx="1" fill="white"/></svg>
+    </span>
+  </div>
+  <div class="scroll">
+    <p class="greeting">Good evening, Chef</p>
+    <p class="headline">Command center</p>
+    <div class="ai-card">
+      <div class="ai-orb">
+        <div class="orb-ring"></div>
+        <svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7" stroke="#000" stroke-width="1.5"/><path d="M6 9.5C6.5 11 7.5 12 9 12s2.5-1 3-2.5" stroke="#000" stroke-width="1.5" stroke-linecap="round"/><circle cx="6.5" cy="7.5" r="1" fill="#000"/><circle cx="11.5" cy="7.5" r="1" fill="#000"/></svg>
+      </div>
+      <div class="ai-body">
+        <p class="ai-label">AI assistant</p>
+        <p class="ai-msg" id="aiMsg">Table 4 waiting 42 min — no order yet. Reassign to Sara?</p>
+      </div>
+      <div class="urgent-dot"></div>
+    </div>
+    <div class="sec-hdr"><span class="sec-title">Tables</span><span class="sec-sub">2 urgent</span></div>
+    <div class="tbl-grid">
+      <div class="tbl urgent"><div class="tbl-num">T4</div><div class="tbl-dot-row"><div class="status-dot sd-red"></div><span class="tbl-status red">No order</span></div><div class="tbl-time">42 min</div></div>
+      <div class="tbl"><div class="tbl-num">T7</div><div class="tbl-dot-row"><div class="status-dot sd-gry"></div><span class="tbl-status gry">Dining</span></div><div class="tbl-time">28 min</div></div>
+      <div class="tbl"><div class="tbl-num">T2</div><div class="tbl-dot-row"><div class="status-dot sd-grn"></div><span class="tbl-status grn">Open</span></div><div class="tbl-time"></div></div>
+      <div class="tbl urgent"><div class="tbl-num">T9</div><div class="tbl-dot-row"><div class="status-dot sd-red"></div><span class="tbl-status red">Bill req.</span></div><div class="tbl-time">55 min</div></div>
+      <div class="tbl"><div class="tbl-num">T1</div><div class="tbl-dot-row"><div class="status-dot sd-gry"></div><span class="tbl-status gry">Dining</span></div><div class="tbl-time">15 min</div></div>
+      <div class="tbl"><div class="tbl-num">T6</div><div class="tbl-dot-row"><div class="status-dot sd-grn"></div><span class="tbl-status grn">Open</span></div><div class="tbl-time"></div></div>
+    </div>
+    <div class="sec-hdr"><span class="sec-title">Tasks</span><span class="sec-sub">1 overdue</span></div>
+    <div class="task-row">
+      <div class="task-card urgent"><div class="t-avatar" style="background:#ff3b30;">KM</div><div class="t-name">Kenji M.</div><div class="t-task">Table 4 — no contact</div><div class="t-badge badge-warn">Overdue</div></div>
+      <div class="task-card"><div class="t-avatar" style="background:#34c759;">SR</div><div class="t-name">Sara R.</div><div class="t-task">Tables 1, 7 on track</div><div class="t-badge badge-ok">Active</div></div>
+      <div class="task-card"><div class="t-avatar" style="background:#0a84ff;">TL</div><div class="t-name">Tomo L.</div><div class="t-task">Bar prep done</div><div class="t-badge badge-ok">Done</div></div>
+      <div class="task-card"><div class="t-avatar" style="background:#5e5ce6;">AK</div><div class="t-name">Aiko K.</div><div class="t-task">Closing check</div><div class="t-badge badge-ok">Pending</div></div>
+    </div>
+    <div class="sec-hdr"><span class="sec-title">Inbox</span><span class="sec-sub">2 unread</span></div>
+    <div class="inbox-stack">
+      <div class="inbox-card urgent">
+        <div class="unread-dot"></div>
+        <div class="i-icon"><svg viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="14" height="10" rx="2" stroke="#ff3b30" stroke-width="1.25"/><path d="M1 5.5l7 4.5 7-4.5" stroke="#ff3b30" stroke-width="1.25" stroke-linecap="round"/></svg></div>
+        <div class="i-body"><div class="i-from">Tanaka reservation</div><div class="i-sub">Severe nut allergy — 2 guests tonight</div></div>
+        <div class="i-time">7:12p</div>
+      </div>
+      <div class="inbox-card urgent">
+        <div class="unread-dot"></div>
+        <div class="i-icon"><svg viewBox="0 0 16 16" fill="none"><rect x="1.5" y="3.5" width="9" height="7" rx="1.5" stroke="#555" stroke-width="1.2"/><path d="M3 6.5h5M3 8.5h3" stroke="#555" stroke-width="1" stroke-linecap="round"/></svg></div>
+        <div class="i-body"><div class="i-from">Guest chat · Table 9</div><div class="i-sub">Asking for bill — 8 min ago</div></div>
+        <div class="i-time">9:33p</div>
+      </div>
+      <div class="inbox-card">
+        <div style="width:7px;height:7px;flex-shrink:0;"></div>
+        <div class="i-icon"><svg viewBox="0 0 16 16" fill="none"><path d="M8 1.5C4.41 1.5 1.5 4.41 1.5 8C1.5 9.21 1.84 10.34 2.43 11.3L1.5 14.5L4.84 13.6C5.78 14.15 6.86 14.5 8 14.5C11.59 14.5 14.5 11.59 14.5 8C14.5 4.41 11.59 1.5 8 1.5Z" stroke="#555" stroke-width="1.25" stroke-linejoin="round"/><path d="M5.5 8h5M5.5 6h3" stroke="#555" stroke-width="1" stroke-linecap="round"/></svg></div>
+        <div class="i-body"><div class="i-from">Google review reply</div><div class="i-sub">AI draft ready — tap to review</div></div>
+        <div class="i-time">6:45p</div>
+      </div>
+    </div>
+  </div>
+  <div class="bottombar">
+    <div class="nav active">
+      <svg viewBox="0 0 20 20" fill="none"><rect x="2" y="2" width="7" height="7" rx="2" fill="currentColor"/><rect x="11" y="2" width="7" height="7" rx="2" fill="currentColor" opacity=".4"/><rect x="2" y="11" width="7" height="7" rx="2" fill="currentColor" opacity=".4"/><rect x="11" y="11" width="7" height="7" rx="2" fill="currentColor" opacity=".4"/></svg>
+      <span>Home</span>
+    </div>
+    <div class="nav">
+      <svg viewBox="0 0 20 20" fill="none"><rect x="2" y="5" width="16" height="12" rx="2.5" stroke="currentColor" stroke-width="1.4"/><path d="M6 5V4a2 2 0 014 0v1M10 5V4a2 2 0 014 0v1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M6 11h8M6 14h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      <span>Tasks</span>
+    </div>
+    <div class="mic-wrap">
+      <div class="mic-btn" id="micBtn" onclick="toggleVoice()">
+        <svg id="micIcon" viewBox="0 0 24 24" fill="none"><rect x="9" y="2" width="6" height="11" rx="3" fill="#000"/><path d="M5 11a7 7 0 0014 0" stroke="#000" stroke-width="1.8" stroke-linecap="round"/><line x1="12" y1="18" x2="12" y2="22" stroke="#000" stroke-width="1.8" stroke-linecap="round"/><line x1="8" y1="22" x2="16" y2="22" stroke="#000" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </div>
+      <span class="mic-lbl" id="micLbl">Speak</span>
+    </div>
+    <div class="nav">
+      <svg viewBox="0 0 20 20" fill="none"><path d="M10 1.5C7.79 1.5 6 3.29 6 5.5C6 7.71 7.79 9.5 10 9.5C12.21 9.5 14 7.71 14 5.5C14 3.29 12.21 1.5 10 1.5Z" stroke="currentColor" stroke-width="1.4"/><path d="M2 18C2 14.69 5.58 12 10 12C14.42 12 18 14.69 18 18" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <span>Team</span>
+    </div>
+    <div class="nav">
+      <svg viewBox="0 0 20 20" fill="none"><rect x="2" y="4" width="16" height="13" rx="2.5" stroke="currentColor" stroke-width="1.4"/><path d="M2 7.5l8 5 8-5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      <span>Inbox</span>
+    </div>
+  </div>
+  <div class="voice-overlay" id="voiceOverlay">
+    <div class="voice-orb-big">
+      <div class="wave-ring r1"></div>
+      <div class="wave-ring r2"></div>
+      <div class="wave-ring r3"></div>
+      <div class="bars">
+        <div class="bar b1"></div>
+        <div class="bar b2"></div>
+        <div class="bar b3"></div>
+        <div class="bar b4"></div>
+        <div class="bar b5"></div>
+      </div>
+    </div>
+    <p class="voice-transcript" id="voiceTxt">Listening…</p>
+    <p class="voice-hint">Try one of these</p>
+    <div class="voice-suggestions">
+      <div class="vs-pill" onclick="selectPrompt('Assign table 4 to Sara')">Assign T4 to Sara</div>
+      <div class="vs-pill" onclick="selectPrompt('Send bill to table 9')">Send bill to T9</div>
+      <div class="vs-pill" onclick="selectPrompt('Email Tanaka about allergy')">Email Tanaka allergy note</div>
+      <div class="vs-pill" onclick="selectPrompt('Reply to table 9 chat')">Reply to T9 chat</div>
+    </div>
+    <div class="voice-cancel" onclick="toggleVoice()">Cancel</div>
+  </div>
+</div>
+<script>
+let listening = false;
+function toggleVoice(){
+  listening = !listening;
+  const overlay = document.getElementById('voiceOverlay');
+  const btn = document.getElementById('micBtn');
+  const lbl = document.getElementById('micLbl');
+  const icon = document.getElementById('micIcon');
+  if(listening){
+    overlay.classList.add('active');
+    btn.classList.add('listening');
+    lbl.textContent='Stop';
+    icon.innerHTML='<rect x="6" y="6" width="12" height="12" rx="2" fill="white"/>';
+  } else {
+    overlay.classList.remove('active');
+    btn.classList.remove('listening');
+    lbl.textContent='Speak';
+    icon.innerHTML='<rect x="9" y="2" width="6" height="11" rx="3" fill="#000"/><path d="M5 11a7 7 0 0014 0" stroke="#000" stroke-width="1.8" stroke-linecap="round"/><line x1="12" y1="18" x2="12" y2="22" stroke="#000" stroke-width="1.8" stroke-linecap="round"/><line x1="8" y1="22" x2="16" y2="22" stroke="#000" stroke-width="1.8" stroke-linecap="round"/>';
+  }
+}
+function selectPrompt(text){
+  document.getElementById('voiceTxt').textContent=text;
+  setTimeout(()=>{
+    toggleVoice();
+    document.getElementById('aiMsg').textContent='Got it — "'+text+'" — done.';
+  },1200);
+}
+</script>
+</body>
+</html>
